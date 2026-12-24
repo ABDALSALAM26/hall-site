@@ -4,7 +4,12 @@
   var T = window.I18N ? window.I18N.t : function (value) { return value; };
 
   var MONTHS = [T(T("يناير")),T(T("فبراير")),T(T("مارس")),T(T("أبريل")),T(T("مايو")),T(T("يونيو")),T(T("يوليو")),T(T("أغسطس")),T(T("سبتمبر")),T(T("أكتوبر")),T(T("نوفمبر")),T(T("ديسمبر"))];
-  var WEEK = [T(T("السبت")),T(T("الأحد")),T(T("الاثنين")),T(T("الثلاثاء")),T(T("الأربعاء")),T(T("الخميس")),T(T("الجمعة"))];
+  var WEEK = [T("السبت"),T("الأحد"),T("الاثنين"),T("الثلاثاء"),T("الأربعاء"),T("الخميس"),T("الجمعة")];
+  /* short weekday labels for the seven narrow calendar columns */
+  var WEEK_SHORT = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
+  function weekLabel(index) {
+    return (window.I18N && window.I18N.lang === "en") ? WEEK_SHORT[index] : WEEK[index];
+  }
   var root = document.getElementById("site");
   var state = { snapshot: null, hall: null, cursor: null };
 
@@ -190,7 +195,7 @@
       '<div class="cal-wrap"><div class="cal-head"><div class="cal-title">' + MONTHS[month] + " " + year + "</div>" +
       '<div class="cal-nav"><button type="button" id="calPrev"' + prevDisabled + ">&#8250;</button>" +
       '<button type="button" id="calNext">&#8249;</button></div></div>' +
-      '<div class="cal-grid">' + WEEK.map(function (w) { return '<div class="cal-dow">' + w + "</div>"; }).join("") + cells + "</div></div></section>";
+      '<div class="cal-grid">' + WEEK.map(function (w, index) { return '<div class="cal-dow">' + weekLabel(index) + "</div>"; }).join("") + cells + "</div></div></section>";
   }
 
   function renderContact(hall) {
@@ -224,7 +229,7 @@
       T(T("<p>اكتب البيانات، والرسالة تجهز لوحدها وتتبعت للقاعة على واتساب.</p><div class=\"rule\"></div></div></div>")) +
       '<form class="book-form" id="bookForm" novalidate>' +
       '<div class="book-grid">' +
-        T(T('<div class="field"><label>اليوم</label><input class="input" type="date" name="date" required></div>')) +
+        T(T('<div class="field"><label>التاريخ</label><input class="input" type="date" name="date" required></div>')) +
         T(T('<div class="field"><label>الاسم</label><input class="input" name="name" placeholder="اسمك" required></div>')) +
         T(T('<div class="field"><label>رقم الموبايل</label><input class="input" name="phone" inputmode="tel" placeholder="201001234567" required></div>')) +
         '<div class="field"><label>' + T("العرض") + '</label><select class="input" name="offer">' +
@@ -248,6 +253,32 @@
     var note = document.getElementById("bookNote");
     var dateInput = form.date;
     if (!dateInput.min) dateInput.min = new Date().toISOString().slice(0, 10);
+    var DRAFT = "hall_book_draft";
+
+    /* switching language reloads the page: the draft is kept in sessionStorage
+       and put back, so nothing has to be typed twice */
+    function saveDraft() {
+      try {
+        var draft = {
+          date: form.date.value, name: form.name.value, phone: form.phone.value,
+          offer: form.offer.value, payment: form.payment.value
+        };
+        sessionStorage.setItem(DRAFT, JSON.stringify(draft));
+      } catch (e) {}
+    }
+    function restoreDraft() {
+      try {
+        var raw = sessionStorage.getItem(DRAFT);
+        if (!raw) return;
+        var draft = JSON.parse(raw);
+        if (draft.date) form.date.value = draft.date;
+        if (draft.name) form.name.value = draft.name;
+        if (draft.phone) form.phone.value = draft.phone;
+        if (draft.offer !== undefined && draft.offer !== null) form.offer.value = draft.offer;
+        if (draft.payment === "instapay" && !form.payment[1].disabled) form.payment[1].checked = true;
+      } catch (e) {}
+    }
+    restoreDraft();
 
     function chosen() {
       var offerIndex = form.offer.value;
@@ -263,14 +294,14 @@
     function message(data) {
       /* the WhatsApp message stays short on purpose: the hall sees the name,
          and the full request (day, package, phone, payment) waits in الحجوزات */
-      return T("تم حجز جديد باسم") + " " + (data.name || "-");
+      return "تم حجز جديد باسم " + (data.name || "-");
     }
     function update() {
       preview.textContent = message(chosen());
     }
     Array.prototype.forEach.call(form.querySelectorAll("input,select"), function (el) {
-      el.addEventListener("input", update);
-      el.addEventListener("change", update);
+      el.addEventListener("input", function () { saveDraft(); update(); });
+      el.addEventListener("change", function () { saveDraft(); update(); });
     });
     update();
 

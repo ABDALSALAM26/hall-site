@@ -162,10 +162,18 @@ p{margin:0}
 }
 .cal-nav button:disabled{opacity:.35;cursor:default}
 .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.cal-dow{text-align:center;font-size:12px;color:var(--muted);padding-bottom:6px}
+.cal-dow{text-align:center;font-size:12px;color:var(--muted);padding-bottom:6px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cal-cell{
   aspect-ratio:1/1;min-width:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:2px;font-size:14px;border:1px solid transparent;background:#faf7f2;color:var(--ink);
+  overflow:hidden;
+}
+@media(max-width:520px){
+  .cal-grid{gap:4px}
+  .cal-cell{border-radius:9px;font-size:13px}
+  .cal-dow{font-size:10px;letter-spacing:0;padding-bottom:4px}
+  /* the colour and the legend carry the state on a phone: no room for words */
+  .cal-cell small{display:none}
 }
 .cal-cell.empty{background:transparent}
 .cal-cell.available{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-dark);font-weight:700}
